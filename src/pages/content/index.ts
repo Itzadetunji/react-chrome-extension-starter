@@ -19,18 +19,30 @@ const handleLongPressStart = (
 	event: MouseEvent | TouchEvent,
 ) => {
 	event.preventDefault();
-	console.log("Started long press");
+
+	chrome.storage.sync.get(
+		["FAST_FORWARD_SPEED", "LONG_PRESS_DURATION"],
+		(result) => {
+			if (result.FAST_FORWARD_SPEED !== undefined) {
+				FAST_FORWARD_SPEED = result.FAST_FORWARD_SPEED;
+			} else FAST_FORWARD_SPEED = 2;
+			if (result.LONG_PRESS_DURATION !== undefined) {
+				LONG_PRESS_DURATION = result.LONG_PRESS_DURATION;
+			} else LONG_PRESS_DURATION = 500;
+
+			chrome.storage.sync.set({ FAST_FORWARD_SPEED, LONG_PRESS_DURATION });
+		},
+	);
+
 	longPressTimer = window.setTimeout(() => {
 		if (!video.paused) {
 			isFastForwarding = true;
 			video.playbackRate = FAST_FORWARD_SPEED;
-			console.log("Fast forwarding at", `${FAST_FORWARD_SPEED}x speed`);
 		}
 	}, LONG_PRESS_DURATION);
 };
 
 const handleLongPressEnd = (video: HTMLVideoElement) => {
-	console.log("Ended long press");
 	if (longPressTimer) {
 		clearTimeout(longPressTimer);
 		longPressTimer = null;
@@ -41,7 +53,6 @@ const handleLongPressEnd = (video: HTMLVideoElement) => {
 		const blockClick = (e: Event) => {
 			e.preventDefault();
 			e.stopPropagation();
-			console.log("Blocked Instagram's click event");
 		};
 
 		video.addEventListener("click", blockClick, { capture: true, once: true });
@@ -52,7 +63,6 @@ const handleLongPressEnd = (video: HTMLVideoElement) => {
 
 		video.play();
 		isFastForwarding = false;
-		console.log("Restored normal speed");
 	}
 };
 
@@ -60,7 +70,6 @@ const removeListenersFromVideo = (video: HTMLVideoElement) => {
 	const listeners = videoListenersMap.get(video);
 	if (!listeners) return;
 
-	console.log("Removing listeners from video");
 	listeners.container.removeEventListener("mousedown", listeners.mousedown, {
 		capture: true,
 	} as EventListenerOptions);
@@ -79,16 +88,12 @@ const attachListenersToVideo = (video: HTMLVideoElement) => {
 	const container = video.parentElement;
 	if (!container) return;
 
-	console.log("Attaching to parent container:", container);
-
 	// Store listener functions so they can be removed later
 	const mousedownHandler = (e: MouseEvent) => {
-		console.log("Parent mousedown");
 		handleLongPressStart(video, e);
 	};
 
 	const mouseupHandler = () => {
-		console.log("Parent mouseup");
 		handleLongPressEnd(video);
 	};
 
@@ -101,8 +106,6 @@ const attachListenersToVideo = (video: HTMLVideoElement) => {
 		mouseup: mouseupHandler,
 		container: container,
 	});
-
-	console.log("Listeners attached to parent container");
 };
 
 // Create IntersectionObserver to detect when videos leave viewport
@@ -111,11 +114,11 @@ const intersectionObserver = new IntersectionObserver(
 		entries.forEach((entry) => {
 			if (!entry.isIntersecting) {
 				// Video has left the viewport
-				console.log("Video left viewport, removing listeners");
+
 				removeListenersFromVideo(entry.target as HTMLVideoElement);
 			} else {
 				// Video entered viewport, attach listeners if needed
-				console.log("Video entered viewport");
+
 				attachListenersToVideo(entry.target as HTMLVideoElement);
 			}
 		});
@@ -133,20 +136,6 @@ const initializeVideo = (video: HTMLVideoElement) => {
 
 // Find and attach to existing videos
 const initializeVideos = () => {
-	// chrome.storage.sync.get(
-	// 	["FAST_FORWARD_SPEED", "LONG_PRESS_DURATION"],
-	// 	(result) => {
-	// 		if (result.FAST_FORWARD_SPEED !== undefined) {
-	// 			FAST_FORWARD_SPEED = result.speed;
-	// 		} else FAST_FORWARD_SPEED = 2;
-	// 		if (result.LONG_PRESS_DURATION !== undefined) {
-	// 			LONG_PRESS_DURATION = result.duration;
-	// 		} else LONG_PRESS_DURATION = 500;
-
-	// 		chrome.storage.sync.set({ FAST_FORWARD_SPEED, LONG_PRESS_DURATION });
-	// 	},
-	// );
-
 	const videos = document.querySelectorAll("video");
 	videos.forEach((video) => {
 		initializeVideo(video as HTMLVideoElement);

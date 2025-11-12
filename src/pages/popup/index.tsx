@@ -1,10 +1,5 @@
 import { render } from "preact";
-import { useState, useEffect } from "preact/hooks";
-
-interface Settings {
-	speed: number;
-	duration: number;
-}
+import { useEffect, useState } from "preact/hooks";
 
 const Popup = () => {
 	const [speed, setSpeed] = useState(2.0);
@@ -24,7 +19,10 @@ const Popup = () => {
 
 	// Save settings to Chrome storage
 	const saveSettings = (newSpeed: number, newDuration: number) => {
-		chrome.storage.sync.set({ speed: newSpeed, duration: newDuration });
+		chrome.storage.sync.set({
+			FAST_FORWARD_SPEED: newSpeed,
+			LONG_PRESS_DURATION: newDuration,
+		});
 	};
 
 	// Speed handlers
@@ -42,7 +40,7 @@ const Popup = () => {
 
 	const handleSpeedChange = (e: Event) => {
 		const value = parseFloat((e.target as HTMLInputElement).value);
-		if (!isNaN(value) && value >= 0.1 && value <= 3.0) {
+		if (!Number.isNaN(value) && value >= 0.1 && value <= 3.0) {
 			setSpeed(Math.round(value * 10) / 10);
 			saveSettings(Math.round(value * 10) / 10, duration);
 		}
@@ -62,121 +60,132 @@ const Popup = () => {
 	};
 
 	const handleDurationChange = (e: Event) => {
-		const value = parseInt((e.target as HTMLInputElement).value);
-		if (!isNaN(value) && value >= 100 && value <= 1000) {
+		const value = parseInt((e.target as HTMLInputElement).value, 10);
+		if (!Number.isNaN(value) && value >= 100 && value <= 1000) {
 			setDuration(value);
 			saveSettings(speed, value);
 		}
 	};
 
 	return (
-		<div class="w-80 p-6 bg-gray-50">
-			<h1 class="text-xl font-bold text-gray-800 mb-6">
-				Fast Forward Settings
-			</h1>
-
-			{/* Speed Control */}
-			<form class="mb-6">
-				<label>
-					<p class="block text-sm font-medium text-gray-700 mb-2">
-						Playback Speed
+		<div class="w-80 p-6 bg-background">
+			<div class="flex flex-col gap-6">
+				{/* Header */}
+				<div class="flex flex-col gap-1">
+					<h1 class="text-lg font-semibold tracking-tight">
+						Fast Forward Settings
+					</h1>
+					<p class="text-sm text-muted-foreground">
+						Configure playback controls for video content
 					</p>
+				</div>
 
-					<div class="flex items-center gap-3">
-						<button
-							type="button"
-							onClick={decrementSpeed}
-							disabled={speed <= 0.1}
-							class="w-10 h-10 flex items-center justify-center bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xl transition-colors"
-						>
-							−
-						</button>
+				<div class="flex flex-col gap-4">
+					{/* Speed Control */}
+					<label class="flex flex-col gap-3">
+						<div class="flex flex-col gap-1.5">
+							<p class="text-sm font-medium leading-none">Playback Speed</p>
+							<p class="text-xs text-muted-foreground">
+								Adjust the fast-forward speed multiplier
+							</p>
+						</div>
 
-						{isEditingSpeed ? (
-							<input
-								type="number"
-								value={speed}
-								min="0.1"
-								max="3.0"
-								step="0.1"
-								onInput={handleSpeedChange}
-								onBlur={() => setIsEditingSpeed(false)}
-								autoFocus
-								class="flex-1 h-10 px-3 text-center border-2 border-blue-500 rounded-lg font-semibold text-lg focus:outline-none"
-							/>
-						) : (
+						<div class="flex items-center gap-2">
 							<button
 								type="button"
-								onClick={() => setIsEditingSpeed(true)}
-								class="flex-1 h-10 flex items-center justify-center bg-white border-2 border-gray-300 rounded-lg font-semibold text-lg cursor-pointer hover:border-blue-400 transition-colors"
+								onClick={decrementSpeed}
+								disabled={speed <= 0.1}
+								class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 w-10"
 							>
-								{speed.toFixed(1)}x
+								<span class="text-lg">−</span>
 							</button>
-						)}
 
-						<button
-							type="button"
-							onClick={incrementSpeed}
-							disabled={speed >= 3.0}
-							class="w-10 h-10 flex items-center justify-center bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xl transition-colors"
-						>
-							+
-						</button>
-					</div>
-				</label>
-				<p class="text-xs text-gray-500 mt-1">Range: 0.1x - 3.0x</p>
-			</form>
+							{isEditingSpeed ? (
+								<input
+									type="number"
+									value={speed}
+									min="0.1"
+									max="3.0"
+									step="0.1"
+									onInput={handleSpeedChange}
+									onBlur={() => setIsEditingSpeed(false)}
+									class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-center font-medium"
+								/>
+							) : (
+								<button
+									type="button"
+									onClick={() => setIsEditingSpeed(true)}
+									class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 flex-1"
+								>
+									{speed.toFixed(1)}x
+								</button>
+							)}
 
-			{/* Duration Control */}
-			<form class="mb-2">
-				<label>
-					<p class="block text-sm font-medium text-gray-700 mb-2">
-						Long Press Duration
-					</p>
-					<div class="flex items-center gap-3">
-						<button
-							type="button"
-							onClick={decrementDuration}
-							disabled={duration <= 100}
-							class="w-10 h-10 flex items-center justify-center bg-green-500 hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xl transition-colors"
-						>
-							-
-						</button>
-
-						{isEditingDuration ? (
-							<input
-								type="number"
-								value={duration}
-								min="100"
-								max="1000"
-								step="50"
-								onInput={handleDurationChange}
-								onBlur={() => setIsEditingDuration(false)}
-								// autoFocus
-								class="flex-1 h-10 px-3 text-center border-2 border-green-500 rounded-lg font-semibold text-lg focus:outline-none"
-							/>
-						) : (
 							<button
 								type="button"
-								onClick={() => setIsEditingDuration(true)}
-								class="flex-1 h-10 flex items-center justify-center bg-white border-2 border-gray-300 rounded-lg font-semibold text-lg cursor-pointer hover:border-green-400 transition-colors"
+								onClick={incrementSpeed}
+								disabled={speed >= 3.0}
+								class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 w-10"
 							>
-								{duration}ms
+								<span class="text-lg">+</span>
 							</button>
-						)}
+						</div>
+					</label>
 
-						<button
-							type="button"
-							onClick={incrementDuration}
-							disabled={duration >= 1000}
-							class="w-10 h-10 flex items-center justify-center bg-green-500 hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-lg font-bold text-xl transition-colors"
-						>
-							+
-						</button>
-					</div>{" "}
-				</label>
-				<p class="text-xs text-gray-500 mt-1">Range: 100ms - 1000ms</p>
-			</form>
+					{/* Duration Control */}
+					<label class="flex flex-col gap-3">
+						<div class="flex flex-col gap-1.5">
+							<p class="text-sm font-medium leading-none">
+								Long Press Duration
+							</p>
+							<p class="text-xs text-muted-foreground">
+								Time required to activate fast-forward
+							</p>
+						</div>
+
+						<div class="flex items-center gap-2">
+							<button
+								type="button"
+								onClick={decrementDuration}
+								disabled={duration <= 100}
+								class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 w-10"
+							>
+								<span class="text-lg">−</span>
+							</button>
+
+							{isEditingDuration ? (
+								<input
+									type="number"
+									value={duration}
+									min="100"
+									max="1000"
+									step="50"
+									onInput={handleDurationChange}
+									onBlur={() => setIsEditingDuration(false)}
+									class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-center font-medium"
+								/>
+							) : (
+								<button
+									type="button"
+									onClick={() => setIsEditingDuration(true)}
+									class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 flex-1"
+								>
+									{duration}ms
+								</button>
+							)}
+
+							<button
+								type="button"
+								onClick={incrementDuration}
+								disabled={duration >= 1000}
+								class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 w-10"
+							>
+								<span class="text-lg">+</span>
+							</button>
+						</div>
+					</label>
+				</div>
+			</div>
 		</div>
 	);
 };
