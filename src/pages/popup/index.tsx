@@ -68,7 +68,7 @@ const Popup = () => {
 	};
 
 	return (
-		<div class="w-80 p-6 bg-background">
+		<div class="w-80 p-6 bg-background flex flex-col gap-3 items-stretch">
 			<div class="flex flex-col gap-6">
 				{/* Header */}
 				<div class="flex flex-col gap-1">
@@ -186,6 +186,14 @@ const Popup = () => {
 					</label>
 				</div>
 			</div>
+			<a
+				href="https://x.com/itzadetunji1"
+				class="underline text-center"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				By Adetunji
+			</a>
 		</div>
 	);
 };
