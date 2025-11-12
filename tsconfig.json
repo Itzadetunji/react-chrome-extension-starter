@@ -3,7 +3,7 @@
 		"target": "ESNext",
 		"lib": ["DOM", "ESNext"],
 		"jsx": "react-jsx",
-		"jsxImportSource": "preact",
+		"jsxImportSource": "react",
 		"module": "ESNext",
 		"moduleResolution": "bundler",
 		"strict": true,
